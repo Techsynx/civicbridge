@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+
+# Next.js
+.next/
+out/
+dist/
+build/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
