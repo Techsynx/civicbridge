@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-canvas: #0a0a0b;
+  --bg-panel: #111113;
+  --bg-elevated: #16161a;
+  --border-hairline: #222226;
+  --text-primary: #f4f4f5;
+  --text-secondary: #8e8e98;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --scrollbar-track: #0a0a0b;
+  --scrollbar-thumb: #2a2a30;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  accent-color: #10b981;
+}
+
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Native accordion marker aligned next to label text */
+details.civic-accordion > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+details.civic-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.civic-accordion > summary::before {
+  content: "";
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  flex-shrink: 0;
+  border-inline-end: 1.5px solid #8e8e98;
+  border-block-end: 1.5px solid #8e8e98;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease;
+}
+
+details.civic-accordion[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  details.civic-accordion > summary::before,
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Accessible tab active indicator not reliant on color alone */
+[role="tab"][aria-selected="true"] {
+  position: relative;
+  color: var(--text-primary);
+}
+
+[role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--accent-emerald);
+}
