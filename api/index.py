@@ -238,6 +238,21 @@ async def setup_telegram_webhook(request: Request) -> dict[str, Any]:
         return {"ok": False, "configured_webhook_url": webhook_url, "error": str(exc)}
 
 
+@app.get("/webhooks/telegram/info")
+@app.get("/api/webhooks/telegram/info")
+async def telegram_webhook_info() -> dict[str, Any]:
+    settings = get_settings()
+    if not settings.telegram_bot_token:
+        return {"ok": False, "error": "TELEGRAM_BOT_TOKEN not set on server environment"}
+    api_url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/getWebhookInfo"
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(api_url)
+            return resp.json()
+    except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+        return {"ok": False, "error": str(exc)}
+
+
 @app.post("/webhooks/telegram")
 @app.post("/api/webhooks/telegram")
 async def telegram_webhook(
