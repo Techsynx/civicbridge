@@ -108,6 +108,11 @@ def _parse_markdown_sections(
 
 def load_civic_packs(packs_dir: str | Path = "civic_packs") -> list[CivicPack]:
     root = Path(packs_dir)
+    if not root.is_absolute() and not root.exists():
+        repo_root = Path(__file__).resolve().parent.parent.parent
+        candidate = repo_root / packs_dir
+        if candidate.exists():
+            root = candidate
     if not root.exists():
         return []
 

@@ -200,32 +200,38 @@ class CivicBridgeAgent:
         cfg = self.settings.resolved_llm_config
         if not cfg:
             return None
-        api_key, base_url, model = cfg
-        try:
-            with httpx.Client(timeout=15.0) as client:
-                resp = client.post(
-                    f"{base_url}/chat/completions",
-                    headers={
-                        "Authorization": f"Bearer {api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "model": model,
-                        "temperature": 0.1,
-                        "messages": [
-                            {
-                                "role": "system",
-                                "content": "Follow all citation and privacy token rules strictly.",
-                            },
-                            {"role": "user", "content": prompt},
-                        ],
-                    },
-                )
-                resp.raise_for_status()
-                data = resp.json()
-                return str(data["choices"][0]["message"]["content"]).strip()
-        except (httpx.HTTPError, KeyError, IndexError, ValueError):
-            return None
+        _, base_url, model = cfg
+        keys_pool = self.settings.groq_keys if "groq" in base_url else [cfg[0]]
+
+        for api_key in keys_pool:
+            try:
+                with httpx.Client(timeout=15.0) as client:
+                    resp = client.post(
+                        f"{base_url}/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {api_key}",
+                            "Content-Type": "application/json",
+                        },
+                        json={
+                            "model": model,
+                            "temperature": 0.1,
+                            "messages": [
+                                {
+                                    "role": "system",
+                                    "content": "Follow all citation and privacy token rules strictly.",
+                                },
+                                {"role": "user", "content": prompt},
+                            ],
+                        },
+                    )
+                    if resp.status_code == 429:
+                        continue
+                    resp.raise_for_status()
+                    data = resp.json()
+                    return str(data["choices"][0]["message"]["content"]).strip()
+            except (httpx.HTTPError, KeyError, IndexError, ValueError):
+                continue
+        return None
 
     def _node_retrieve_and_draft(self, state: AgentState) -> dict[str, Any]:
         started = time.perf_counter()

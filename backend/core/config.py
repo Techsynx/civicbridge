@@ -44,6 +44,12 @@ class Settings(BaseSettings):
         return bool(self.whatsapp_token and self.whatsapp_phone_number_id)
 
     @property
+    def groq_keys(self) -> list[str]:
+        if not self.groq_api_key:
+            return []
+        return [k.strip() for k in self.groq_api_key.split(",") if k.strip()]
+
+    @property
     def resolved_llm_config(self) -> tuple[str, str, str] | None:
         if self.openai_api_key:
             return (
@@ -58,13 +64,13 @@ class Settings(BaseSettings):
                 else f"openai/{self.civicbridge_model}"
             )
             return (self.openrouter_api_key, "https://openrouter.ai/api/v1", model)
-        if self.groq_api_key:
+        if self.groq_keys:
             model = (
                 self.civicbridge_model
                 if self.civicbridge_model != "gpt-4o-mini"
-                else "llama-3.3-70b-versatile"
+                else "openai/gpt-oss-120b"
             )
-            return (self.groq_api_key, "https://api.groq.com/openai/v1", model)
+            return (self.groq_keys[0], "https://api.groq.com/openai/v1", model)
         return None
 
     def channel_status(self) -> dict[str, object]:

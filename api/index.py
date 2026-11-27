@@ -1,11 +1,23 @@
 from __future__ import annotations
 
+# ruff: noqa: E402
 import json
+import os
+import sys
 import uuid
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any
 
+# Ensure project root is in sys.path so Vercel Serverless Function finds backend modules
+current_dir = os.path.dirname(os.path.abspath(__file__))
+parent_dir = os.path.dirname(current_dir)
+if parent_dir not in sys.path:
+    sys.path.insert(0, parent_dir)
+if current_dir not in sys.path:
+    sys.path.insert(0, current_dir)
+
+import httpx
 from fastapi import FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, Response
@@ -55,6 +67,9 @@ class PortalCheckRequest(BaseModel):
     url: str = Field(..., min_length=4, max_length=500)
 
 
+@app.get("/")
+@app.get("/api")
+@app.get("/health")
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     settings: Settings = get_settings()
@@ -69,12 +84,14 @@ def health() -> dict[str, Any]:
     }
 
 
+@app.post("/chat")
 @app.post("/api/chat")
 def chat(payload: ChatRequest) -> dict[str, Any]:
     agent = get_agent()
     return agent.run(query=payload.query, session_id=payload.session_id)
 
 
+@app.post("/pdf")
 @app.post("/api/pdf")
 def generate_pdf(payload: PdfRequest) -> Response:
     agent = get_agent()
@@ -107,6 +124,7 @@ def generate_pdf(payload: PdfRequest) -> Response:
     )
 
 
+@app.get("/packs")
 @app.get("/api/packs")
 def list_packs() -> dict[str, Any]:
     agent = get_agent()
@@ -145,6 +163,7 @@ def list_packs() -> dict[str, Any]:
     return {"packs": packs_payload}
 
 
+@app.post("/portals/check")
 @app.post("/api/portals/check")
 def check_portal(payload: PortalCheckRequest) -> dict[str, Any]:
     agent = get_agent()
@@ -160,15 +179,19 @@ def check_portal(payload: PortalCheckRequest) -> dict[str, Any]:
     return res.to_dict()
 
 
+@app.get("/benchmarks")
 @app.get("/api/benchmarks")
 def get_benchmarks() -> dict[str, Any]:
-    results_path = Path("benchmarks/results.json")
+    results_path = Path(parent_dir) / "benchmarks" / "results.json"
+    if not results_path.exists():
+        results_path = Path("benchmarks/results.json")
     if not results_path.exists():
         return {"available": False, "message": "Run benchmarks/run_civicbench.py to generate results."}
     data = json.loads(results_path.read_text(encoding="utf-8"))
     return {"available": True, **data}
 
 
+@app.post("/transcribe")
 @app.post("/api/transcribe")
 async def transcribe_voice(file: Annotated[UploadFile, File()]) -> dict[str, Any]:
     settings = get_settings()
@@ -185,6 +208,37 @@ async def transcribe_voice(file: Annotated[UploadFile, File()]) -> dict[str, Any
     return {"ok": True, "transcript": transcript}
 
 
+@app.api_route("/webhooks/telegram/setup", methods=["GET", "POST"])
+@app.api_route("/api/webhooks/telegram/setup", methods=["GET", "POST"])
+async def setup_telegram_webhook(request: Request) -> dict[str, Any]:
+    """Registers the Telegram webhook directly from Vercel cloud servers (bypassing local ISP DNS filters)."""
+    settings = get_settings()
+    if not settings.telegram_bot_token:
+        return {"ok": False, "error": "TELEGRAM_BOT_TOKEN not set on server environment"}
+
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or "civicbridge-brown.vercel.app"
+    proto = request.headers.get("x-forwarded-proto") or "https"
+    webhook_url = f"{proto}://{host}/api/webhooks/telegram"
+
+    api_url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/setWebhook"
+    payload: dict[str, Any] = {"url": webhook_url}
+    if settings.telegram_webhook_secret:
+        payload["secret_token"] = settings.telegram_webhook_secret
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(api_url, json=payload)
+            tg_data = resp.json()
+            return {
+                "ok": resp.is_success,
+                "configured_webhook_url": webhook_url,
+                "telegram_response": tg_data,
+            }
+    except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+        return {"ok": False, "configured_webhook_url": webhook_url, "error": str(exc)}
+
+
+@app.post("/webhooks/telegram")
 @app.post("/api/webhooks/telegram")
 async def telegram_webhook(
     request: Request,
@@ -200,6 +254,7 @@ async def telegram_webhook(
     return await handle_telegram_update(payload=payload, agent=get_agent(), settings=settings)
 
 
+@app.get("/webhooks/whatsapp")
 @app.get("/api/webhooks/whatsapp")
 def whatsapp_verify(
     hub_mode: str | None = Query(default=None, alias="hub.mode"),
@@ -217,6 +272,7 @@ def whatsapp_verify(
     return PlainTextResponse(body)
 
 
+@app.post("/webhooks/whatsapp")
 @app.post("/api/webhooks/whatsapp")
 async def whatsapp_webhook(request: Request) -> dict[str, Any]:
     payload = await request.json()

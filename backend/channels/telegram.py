@@ -14,30 +14,35 @@ async def transcribe_audio_bytes(
     settings: Settings,
 ) -> tuple[str | None, str | None]:
     """Transcribes voice notes using OpenAI or Groq Whisper when an API key is configured."""
-    if settings.groq_api_key:
-        endpoint = "https://api.groq.com/openai/v1/audio/transcriptions"
-        api_key = settings.groq_api_key
-        model = "whisper-large-v3-turbo"
+    keys_to_try: list[tuple[str, str, str]] = []
+    if settings.groq_keys:
+        for k in settings.groq_keys:
+            keys_to_try.append(("https://api.groq.com/openai/v1/audio/transcriptions", k, "whisper-large-v3-turbo"))
     elif settings.openai_api_key:
         endpoint = f"{settings.openai_base_url.rstrip('/')}/audio/transcriptions"
-        api_key = settings.openai_api_key
-        model = "whisper-1"
+        keys_to_try.append((endpoint, settings.openai_api_key, "whisper-1"))
     else:
         return None, "Audio transcription requires OPENAI_API_KEY or GROQ_API_KEY."
 
-    try:
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            resp = await client.post(
-                endpoint,
-                headers={"Authorization": f"Bearer {api_key}"},
-                data={"model": model},
-                files={"file": (filename, audio_bytes, "audio/ogg")},
-            )
-            resp.raise_for_status()
-            text = str(resp.json().get("text") or "").strip()
-            return (text or None), None if text else "Empty transcription returned."
-    except (httpx.HTTPError, ValueError) as exc:
-        return None, f"Transcription error: {exc}"
+    last_error: str | None = None
+    for endpoint, api_key, model in keys_to_try:
+        try:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.post(
+                    endpoint,
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    data={"model": model},
+                    files={"file": (filename, audio_bytes, "audio/ogg")},
+                )
+                resp.raise_for_status()
+                text = str(resp.json().get("text") or "").strip()
+                if text:
+                    return text, None
+        except (httpx.HTTPError, ValueError) as exc:
+            last_error = str(exc)
+            continue
+
+    return None, f"Transcription error: {last_error or 'All keys failed'}"
 
 
 async def _download_telegram_file(bot_token: str, file_id: str) -> bytes | None:

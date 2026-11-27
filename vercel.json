@@ -8,6 +8,7 @@
   ],
   "functions": {
     "api/index.py": {
+      "includeFiles": "backend/**,civic_packs/**,benchmarks/**",
       "maxDuration": 30
     }
   }
