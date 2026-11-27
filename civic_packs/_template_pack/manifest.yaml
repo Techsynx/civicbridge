@@ -1,0 +1,20 @@
+pack_id: _template_pack
+name: Template Civic Pack
+version: "0.1.0"
+jurisdiction: Your City / Country
+languages:
+  - en
+description: >
+  Starter template for open-source contributors adding a new civic, legal, or healthcare
+  navigation pack to CivicBridge.
+allowed_portals:
+  - domain: example.gov
+    url: https://example.gov
+    label: Official Public Portal
+helplines:
+  general_support: "0000-000000"
+documents:
+  - id: sample_guide
+    file: sample_guide.md
+    title: Sample Citizen Aid Guide
+    category: general

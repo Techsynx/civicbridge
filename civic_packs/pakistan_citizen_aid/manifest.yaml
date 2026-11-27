@@ -1,0 +1,59 @@
+pack_id: pakistan_citizen_aid
+name: Pakistan Citizen Aid
+version: "1.0.0"
+jurisdiction: Pakistan (Federal, Punjab, ICT, Provincial)
+languages:
+  - en
+  - ur
+  - roman-ur
+description: >
+  Practical, verifiable navigation guides for healthcare financial aid (Sehat Sahulat),
+  NADRA civil registration (CNIC/FRC), tenant and labor protections, and HEC degree attestation.
+allowed_portals:
+  - domain: www.pmhealthprogram.gov.pk
+    url: https://www.pmhealthprogram.gov.pk
+    label: Qaumi Sehat Program Portal
+  - domain: phimc.punjab.gov.pk
+    url: https://phimc.punjab.gov.pk
+    label: Punjab Health Initiative (PHIMC)
+  - domain: id.nadra.gov.pk
+    url: https://id.nadra.gov.pk
+    label: NADRA Pak-Identity Portal
+  - domain: www.nadra.gov.pk
+    url: https://www.nadra.gov.pk
+    label: NADRA Official Information Portal
+  - domain: eservices.hec.gov.pk
+    url: https://eservices.hec.gov.pk
+    label: HEC E-Services Attestation Portal
+  - domain: www.hec.gov.pk
+    url: https://www.hec.gov.pk
+    label: Higher Education Commission Pakistan
+  - domain: labour.punjab.gov.pk
+    url: https://labour.punjab.gov.pk
+    label: Punjab Labour & Human Resource Department
+  - domain: punjabcode.punjab.gov.pk
+    url: https://punjabcode.punjab.gov.pk
+    label: Punjab Laws Code Portal
+helplines:
+  sehat_sahulat: "0800-09009 (SMS CNIC to 8500)"
+  nadra: "1777 (Mobile) / 051-111-786-100"
+  hec: "051-111-119-432"
+  labor_punjab: "1033 (Labour Helpline)"
+  human_rights_legal_aid: "1099 (Ministry of Human Rights Legal Aid)"
+documents:
+  - id: sehat_sahulat
+    file: sehat_sahulat.md
+    title: Sehat Sahulat & Hospital Financial Aid
+    category: healthcare
+  - id: nadra_identity
+    file: nadra_identity.md
+    title: NADRA CNIC, FRC & Lost ID Recovery
+    category: identity
+  - id: tenant_labor_rights
+    file: tenant_labor_rights.md
+    title: Tenant & Workplace Legal Protections
+    category: legal
+  - id: hec_attestation
+    file: hec_attestation.md
+    title: HEC Degree & Transcript Attestation
+    category: education
